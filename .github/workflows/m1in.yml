@@ -3,6 +3,7 @@ name: Build APK
 
 on:
   push:
+    branches: [ "main" ]
   workflow_dispatch:
 
 jobs:
@@ -13,42 +14,35 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Set up Java 17
+      - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
-          distribution: temurin
-          java-version: "17"
+          java-version: '17'
+          distribution: 'temurin'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v4
+        uses: android-actions/setup-android@v3
 
       - name: Install Android SDK packages
         run: |
-          sdkmanager --install \
-            "platforms;android-33" \
-            "build-tools;33.0.2" \
-            "ndk;23.1.7779620"
+          yes | sdkmanager --licenses
+          sdkmanager "platform-tools" "platforms;android-33" "build-tools;33.0.2"
 
-      - name: Install portable Gradle 8.5
+      - name: Install Gradle 8.5
         run: |
-          wget -q https://services.gradle.org/distributions/gradle-8.5-bin.zip
-          unzip -q gradle-8.5-bin.zip -d "$RUNNER_TEMP"
+          curl --fail --location --retry 3 https://services.gradle.org/distributions/gradle-8.5-bin.zip --output "$RUNNER_TEMP/gradle-8.5-bin.zip"
+          unzip -q "$RUNNER_TEMP/gradle-8.5-bin.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/gradle-8.5/bin" >> "$GITHUB_PATH"
-
-      - name: Verify Gradle
-        run: gradle --version
 
       - name: Build debug APK
         run: |
-          gradle assembleDebug \
-            --stacktrace \
-            -Pandroid.useAndroidX=true
+          gradle --version
+          gradle --no-daemon --stacktrace assembleDebug
 
-      - name: Upload APK
+      - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: app-debug
+          name: codm-overlay-debug
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
-          retention-days: 7
           
